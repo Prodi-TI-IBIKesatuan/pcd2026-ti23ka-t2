@@ -6,17 +6,17 @@ kelas: ti23ka
 topik: t2
 anggota:
   - github: LuthfiMayoga44
-    nama: "[Luthfi]"
-    peran: "[Metode klasik 2 dan 3]"
+    nama: Luthfi
+    peran: klasik
   - github: Codered777-dev
-    nama: "[adi]"
-    peran: "[Evaluasi dan demo]"
-  - github: danifahdluu
-    nama: "[Dani]"
-    peran: "[Data & Anotasi]"
+    nama: Adi
+    peran: evaluasi
+  - github: danifahdlu
+    nama: Dani
+    peran: data
   - github: gunturpurnama802
-    nama: "[guntur]"
-    peran: "[Preprocessing + metode klasik 1]"
+    nama: Guntur
+    peran: klasik
   - github: azissaputr
-    nama: "[Egi Abdul Azis Saputra]"
-    peran: "[Metode modern]"
+    nama: Egi
+    peran: modern
