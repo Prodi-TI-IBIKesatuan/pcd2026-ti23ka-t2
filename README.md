@@ -19,10 +19,10 @@ Memperbaiki pencahayaan dan keseimbangan warna foto yang diambil dalam kondisi g
 
 ## Dataset (Tahap 1)
 
-- Jumlah citra: 250 pasang citra gelap–terang (total 250 citra)
-- Foto sendiri: 75 citra malam (Lutfi 15, Dani 15, Guntur 15, Adi 15, Egi 15)
-- Sumber data tambahan dan lisensinya: LOL Dataset (Low-Light Dataset, lisensi riset akademis non-komersial)
-- Langkah preprocessing: Penyeragaman resolusi citra menjadi 512×512 piksel dengan interpolasi INTER_AREA, konversi ruang warna BGR ke LAB, serta pemisahan kanal luminans (L) dan krominans (A, B) tanpa modifikasi.
+- Jumlah citra: 330 pasang citra gelap–terang (660 citra terbaca di Drive, 330 baris pada `anotasi.csv`)
+- Foto sendiri: 75 citra malam kelompok (Luthfi 15, Dani 15, Guntur 15, Adi 15, Egi 15; 30 pasang teranotasi di uji berreferensi)
+- Sumber data tambahan dan lisensinya: LOL Dataset (Low-Light Dataset, 300 pasang citra, lisensi riset akademis non-komersial)
+- Langkah preprocessing: Penyeragaman resolusi citra menjadi 512×512 piksel dengan interpolasi `INTER_AREA`, konversi ruang warna BGR ke LAB, serta pemisahan kanal luminans (L) dan krominans (A, B) tanpa modifikasi.
 
 Rincian dataset, format anotasi, dan tautan Drive: [data/README.md](data/README.md). Contoh sebelum–sesudah ada di [outputs/figures/](outputs/figures/).
 
@@ -30,20 +30,23 @@ Rincian dataset, format anotasi, dan tautan Drive: [data/README.md](data/README.
 
 | Metode | Jenis | PSNR | SSIM |
 | --- | --- | --- | --- |
-| [isi: nama metode klasik 1] | klasik | [isi] | [isi] |
-| [isi: nama metode klasik 2] | klasik | [isi] | [isi] |
-| [isi: nama metode klasik 3] | klasik | [isi] | [isi] |
-| [isi: nama model] | modern | [isi] | [isi] |
+| CLAHE Kanal L (LAB) | klasik | 10.976 | 0.420 |
+| Gray-World + Multi-Scale Retinex | klasik | 13.763 | 0.562 |
+| Koreksi Gamma (LAB) | klasik | 13.659 | 0.570 |
+| Zero-DCE (Pretrained) | modern | 15.441 | 0.560 |
 
-- **Uji ablasi:** [isi: parameter atau langkah yang diubah, dan pengaruhnya pada metrik]
-- **Kasus gagal:** [isi: minimal 3 contoh dan penyebabnya, gambar di outputs/figures/]
-- **Kesimpulan:** [isi: metode mana yang terbaik untuk lingkup kami dan mengapa]
+- **Uji ablasi:** Mengubah jumlah iterasi kurva *Light-Enhancement* pada model terbaik **Zero-DCE** pada 330 citra uji: `iterasi = 4` menghasilkan PSNR `11.000 dB` / SSIM `0.401`, `iterasi = 6` naik menjadi PSNR `13.062 dB` / SSIM `0.498`, dan `iterasi = 8` mencapai hasil tertinggi PSNR `15.441 dB` / SSIM `0.560` (kenaikan total +4.441 dB PSNR dan +0.159 SSIM dibanding 4 iterasi).
+- **Kasus gagal:** Tiga citra dengan SSIM terburuk dari Zero-DCE (8 iterasi), gambar tersimpan di `outputs/figures/`:
+  1. `outputs/figures/gagal_001.png` (`LOL/gelap/001.png`, PSNR `4.647 dB`, SSIM `0.035`): citra hampir gelap total (*extreme underexposure*) sehingga sinyal tepi dan tekstur nyaris tidak tersedia untuk dipulihkan oleh kurva enhancement.
+  2. `outputs/figures/gagal_002.png` (`LOL/gelap/002.png`, PSNR `8.215 dB`, SSIM `0.079`): rentang dinamis sangat sempit dan objek nyaris menyatu dengan latar gelap sehingga pencerahan lebih banyak mengangkat *noise* latar dibanding struktur objek.
+  3. `outputs/figures/gagal_084.png` (`LOL/gelap/084.png`, PSNR `12.422 dB`, SSIM `0.100`): terdapat *color noise* ISO tinggi yang kuat pada area gelap; karena Zero-DCE tidak memiliki tahap *denoising* khusus, penguatan kecerahan ikut memperbesar *noise* sensor.
+- **Kesimpulan:** **Zero-DCE (Pretrained, 8 iterasi)** merupakan metode terbaik secara keseluruhan untuk lingkup citra malam hari kelompok kami karena unggul signifikan pada PSNR (`15.441 dB`, naik +1.68 dB dibanding metode klasik terbaik Gray-World + MSR `13.763 dB`) sambil mempertahankan SSIM yang kompetitif (`0.560`), ringan dijalankan, dan menghasilkan pencahayaan yang lebih natural tanpa memerlukan pelatihan ulang.
 
 ## Demo
 
-Aplikasi: [isi: tautan https://huggingface.co/spaces/...]
+Aplikasi: https://huggingface.co/spaces/Adisaputra77/pcd2026-ti23ka-t2-demo
 
-Unggah foto gelap, tampilkan hasil perbaikan berdampingan dengan aslinya. Kode aplikasi ada di [app/](app/).
+Unggah foto gelap (atau klik salah satu contoh foto malam tersensor), tampilkan hasil perbaikan Zero-DCE berdampingan dengan citra aslinya beserta pengaturan iterasi kurva (4–8). Kode aplikasi Gradio lokal tersedia di [app/app.py](app/app.py), sedangkan versi publik di Hugging Face Spaces menggunakan *Static Space* dengan bobot pralatih resmi `Epoch99.pth` yang sama karena layanan *Gradio Space* berbasis server di Hugging Face kini memerlukan paket berbayar (PRO).
 
 ## Sumber dan atribusi
 
@@ -51,5 +54,7 @@ Tuliskan setiap kode, model, dataset, atau bantuan AI yang dipakai beserta sumbe
 
 | Yang dipakai | Sumber | Dipakai untuk |
 | --- | --- | --- |
-| LOL Dataset | Wei et al. (2018), BMVC / Hugging Face | Dataset benchmark low-light enhancement|
-| Claude | Anthropic | Bantuan asistensi analisis dataset, preprocessing, dan validasi kode|
+| LOL Dataset | Wei et al. (2018), BMVC / Hugging Face | Dataset benchmark low-light enhancement |
+| Zero-DCE (`model.py` & bobot `Epoch99.pth`) | Guo et al. (2020), CVPR — [Li-Chongyi/Zero-DCE](https://github.com/Li-Chongyi/Zero-DCE) | Model pralatih metode modern (`03_metode_modern.ipynb`, `04_evaluasi.ipynb`, dan aplikasi demo) |
+| Claude | Anthropic | Bantuan asistensi analisis dataset, preprocessing, dan validasi kode |
+| Antigravity (Gemini) | Google | Bantuan asistensi penulisan kode inferensi Zero-DCE, evaluasi ablasi, demo aplikasi, dan dokumentasi |
